@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import type { NormalizedQuestion } from '../types'
 import { AiExplanation } from './AiExplanation'
@@ -10,12 +11,47 @@ interface Props {
   selected: string[]
   confirmed: boolean
   isPractice: boolean
+  durationMs?: number
   onSelect: (key: string) => void
   onConfirm: () => void
 }
 
-export function QuestionCard({ question, selected, confirmed, isPractice, onSelect, onConfirm }: Props) {
+function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000))
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return m > 0 ? `${m}m ${s}s` : `${s}s`
+}
+
+export function QuestionCard({ question, selected, confirmed, isPractice, durationMs, onSelect, onConfirm }: Props) {
   const { t } = useI18n()
+  const confirmRef = useRef<HTMLButtonElement>(null)
+  const [copied, setCopied] = useState(false)
+
+  const handleSelect = (key: string) => {
+    onSelect(key)
+    // Mobile: after picking a single answer, bring the Confirm button into view
+    if (isPractice && !question.isMulti && window.matchMedia('(max-width: 640px)').matches) {
+      requestAnimationFrame(() =>
+        confirmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      )
+    }
+  }
+
+  const handleCopy = async () => {
+    const text = [
+      question.question,
+      '',
+      ...question.optionKeys.map(k => `${k}. ${question.options[k]}`),
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // clipboard unavailable — ignore
+    }
+  }
 
   const canConfirm = selected.length > 0
   const isCorrectAnswer = isPractice && confirmed &&
@@ -34,6 +70,9 @@ export function QuestionCard({ question, selected, confirmed, isPractice, onSele
           Topic {question.topic}
         </span>
         <span className={styles.questionRef}>{questionRefLabel}</span>
+        <button type="button" className={`btn btn--ghost btn--sm ${styles.copyBtn}`} onClick={handleCopy}>
+          {copied ? t.quiz_copied : t.quiz_copy}
+        </button>
         {question.isMulti && (
           <span className={styles.multiHint}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -74,7 +113,7 @@ export function QuestionCard({ question, selected, confirmed, isPractice, onSele
             isMulti={question.isMulti}
             isConfirmed={isPractice && confirmed}
             isCorrect={question.answers.includes(key)}
-            onSelect={onSelect}
+            onSelect={handleSelect}
           />
         ))}
       </div>
@@ -84,6 +123,7 @@ export function QuestionCard({ question, selected, confirmed, isPractice, onSele
         <div className={styles.practiceFooter}>
           {!confirmed ? (
             <button
+              ref={confirmRef}
               className="btn btn--primary"
               onClick={onConfirm}
               disabled={!canConfirm}
@@ -105,6 +145,11 @@ export function QuestionCard({ question, selected, confirmed, isPractice, onSele
                   </>
                 )}
               </span>
+              {durationMs !== undefined && (
+                <span className={styles.timeSpent}>
+                  {t.quiz_time_spent} <strong>{formatDuration(durationMs)}</strong>
+                </span>
+              )}
               {!isCorrectAnswer && (
                 <span className={styles.correctAnswerHint}>
                   {t.quiz_correct_answer} <strong>{question.answers.join(', ')}</strong>

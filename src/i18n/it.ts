@@ -59,6 +59,9 @@ export const it = {
   quiz_exit: 'Esci',
   quiz_exit_confirm: 'Vuoi davvero uscire? I progressi saranno salvati.',
   quiz_timer_label: 'Tempo rimasto',
+  quiz_time_spent: 'Tempo impiegato:',
+  quiz_copy: 'Copia domanda',
+  quiz_copied: 'Copiato!',
 
   // Results screen
   results_title: 'Risultati',
