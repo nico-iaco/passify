@@ -56,6 +56,7 @@ export interface QuestionRange {
 export interface QuizConfig {
   mode: QuizMode
   questionRange: QuestionRange | null
+  questionIds?: number[]                // restrict to these question ids (retry-wrong sessions)
   totalQuestions: number
   selectedTopics: number[]              // empty = all
   shuffleQuestions: boolean

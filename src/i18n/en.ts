@@ -62,6 +62,7 @@ export const en: Strings = {
   quiz_exit_confirm: 'Are you sure you want to exit? Progress will be saved.',
   quiz_timer_label: 'Time left',
   quiz_time_spent: 'Time spent:',
+  results_retry_wrong: 'Retry mistakes',
   quiz_copy: 'Copy question',
   quiz_copied: 'Copied!',
 
