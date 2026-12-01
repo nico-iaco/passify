@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n'
+import { RichText } from './RichText'
 import { isCorrect } from '../lib/grade'
 import type { QuizSession } from '../types'
 import { AiExplanation } from './AiExplanation'
@@ -107,7 +108,7 @@ export function ResultsScreen({ session, onRetry, onNewExam }: Props) {
                       <span className="badge badge--topic">Topic {q.topic}</span>
                       <span className={styles.errorNum}>#{idx + 1}</span>
                     </div>
-                    <p className={styles.errorQuestion}>{q.question}</p>
+                    <p className={styles.errorQuestion}><RichText text={q.question} /></p>
 
                     {/* Images */}
                     {q.imageUrls.length > 0 && (
@@ -128,7 +129,7 @@ export function ResultsScreen({ session, onRetry, onNewExam }: Props) {
                             userAnswer.map(key => (
                               <span key={key} className={styles.answerChip}>
                                 <span className={styles.answerKey}>{key}</span>
-                                {q.options[key]}
+                                <RichText text={q.options[key]} />
                               </span>
                             ))
                           )}
@@ -140,7 +141,7 @@ export function ResultsScreen({ session, onRetry, onNewExam }: Props) {
                           {q.answers.map(key => (
                             <span key={key} className={styles.answerChip}>
                               <span className={styles.answerKey}>{key}</span>
-                              {q.options[key]}
+                              <RichText text={q.options[key]} />
                             </span>
                           ))}
                         </div>

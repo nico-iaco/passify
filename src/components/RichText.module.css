@@ -1,0 +1,8 @@
+.image {
+  display: block;
+  max-width: 100%;
+  margin: 12px 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}

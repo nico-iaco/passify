@@ -2,6 +2,7 @@ import { useI18n } from '../i18n'
 import type { NormalizedQuestion } from '../types'
 import { AiExplanation } from './AiExplanation'
 import { OptionItem } from './OptionItem'
+import { RichText } from './RichText'
 import styles from './QuestionCard.module.css'
 
 interface Props {
@@ -45,7 +46,7 @@ export function QuestionCard({ question, selected, confirmed, isPractice, onSele
       </div>
 
       {/* Question text */}
-      <p className={styles.questionText}>{question.question}</p>
+      <p className={styles.questionText}><RichText text={question.question} /></p>
 
       {/* Images */}
       {question.imageUrls.length > 0 && (

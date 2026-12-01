@@ -1,4 +1,5 @@
 import styles from './OptionItem.module.css'
+import { RichText } from './RichText'
 
 interface Props {
   optKey: string
@@ -42,7 +43,7 @@ export function OptionItem({ optKey, text, isSelected, isMulti, isConfirmed, isC
           <span className={styles.keyLabel}>{optKey}</span>
         )}
       </span>
-      <span className={styles.text}>{text}</span>
+      <span className={styles.text}><RichText text={text} /></span>
     </label>
   )
 }
