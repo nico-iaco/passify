@@ -60,6 +60,7 @@ export const it = {
   quiz_exit_confirm: 'Vuoi davvero uscire? I progressi saranno salvati.',
   quiz_timer_label: 'Tempo rimasto',
   quiz_time_spent: 'Tempo impiegato:',
+  results_retry_wrong: 'Rifai gli errori',
   quiz_copy: 'Copia domanda',
   quiz_copied: 'Copiato!',
 

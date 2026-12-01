@@ -16,7 +16,10 @@ import appStyles from './App.module.css'
 // ─── Helpers (same logic as quizStore but kept local to simplify wiring) ────
 
 function buildQuestions(exam: NormalizedExam, config: QuizConfig) {
-  let qs = exam.questions.filter(
+  let qs = config.questionIds
+    ? exam.questions.filter(q => config.questionIds!.includes(q.id))
+    : exam.questions
+  qs = qs.filter(
     q => config.selectedTopics.length === 0 || config.selectedTopics.includes(q.topic)
   )
   if (config.questionRange) {
@@ -57,6 +60,7 @@ type Action =
   | { type: 'NAVIGATE'; delta: 1 | -1 }
   | { type: 'GO_TO_RESULTS' }
   | { type: 'RETRY' }
+  | { type: 'RETRY_WRONG'; questionIds: number[] }
   | { type: 'NEW_EXAM' }
   | { type: 'BACK_TO_UPLOAD' }
 
@@ -85,6 +89,8 @@ function reducer(state: AppState, action: Action): AppState {
         answers: {},
         confirmed: {},
         startedAt,
+        questionShownAt: startedAt,
+        durations: {},
         expiresAt: action.config.timerMinutes ? startedAt + action.config.timerMinutes * 60_000 : null,
       }
       return { ...state, session, screen: 'quiz' }
@@ -94,7 +100,7 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         loadedExam: action.session.exam,
-        session: action.session,
+        session: { ...action.session, questionShownAt: Date.now() },
         screen: 'quiz',
         savedSession: null,
       }
@@ -122,11 +128,19 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'CONFIRM_ANSWER': {
       if (!state.session) return state
+      const prevDurations = state.session.durations ?? {}
+      const durations = state.session.confirmed[action.questionId]
+        ? prevDurations
+        : {
+            ...prevDurations,
+            [action.questionId]: Date.now() - (state.session.questionShownAt ?? Date.now()),
+          }
       return {
         ...state,
         session: {
           ...state.session,
           confirmed: { ...state.session.confirmed, [action.questionId]: true },
+          durations,
         },
       }
     }
@@ -137,7 +151,7 @@ function reducer(state: AppState, action: Action): AppState {
       if (next < 0 || next >= state.session.questions.length) return state
       return {
         ...state,
-        session: { ...state.session, currentIndex: next },
+        session: { ...state.session, currentIndex: next, questionShownAt: Date.now() },
       }
     }
 
@@ -158,6 +172,35 @@ function reducer(state: AppState, action: Action): AppState {
         answers: {},
         confirmed: {},
         startedAt,
+        questionShownAt: startedAt,
+        durations: {},
+        expiresAt: config.timerMinutes ? startedAt + config.timerMinutes * 60_000 : null,
+      }
+      return { ...state, session, screen: 'quiz' }
+    }
+
+    case 'RETRY_WRONG': {
+      if (!state.session) return state
+      const { exam } = state.session
+      const config: QuizConfig = {
+        ...state.session.config,
+        questionIds: action.questionIds,
+        questionRange: null,
+        selectedTopics: [],
+        totalQuestions: action.questionIds.length,
+      }
+      const questions = buildQuestions(exam, config)
+      const startedAt = Date.now()
+      const session: QuizSession = {
+        exam,
+        config,
+        questions,
+        currentIndex: 0,
+        answers: {},
+        confirmed: {},
+        startedAt,
+        questionShownAt: startedAt,
+        durations: {},
         expiresAt: config.timerMinutes ? startedAt + config.timerMinutes * 60_000 : null,
       }
       return { ...state, session, screen: 'quiz' }
@@ -276,6 +319,7 @@ export default function App() {
           <ResultsScreen
             session={state.session}
             onRetry={() => dispatch({ type: 'RETRY' })}
+            onRetryWrong={ids => dispatch({ type: 'RETRY_WRONG', questionIds: ids })}
             onNewExam={() => dispatch({ type: 'NEW_EXAM' })}
           />
         )}

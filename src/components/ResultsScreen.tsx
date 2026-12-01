@@ -8,10 +8,11 @@ import styles from './ResultsScreen.module.css'
 interface Props {
   session: QuizSession
   onRetry: () => void
+  onRetryWrong: (questionIds: number[]) => void
   onNewExam: () => void
 }
 
-export function ResultsScreen({ session, onRetry, onNewExam }: Props) {
+export function ResultsScreen({ session, onRetry, onRetryWrong, onNewExam }: Props) {
   const { t } = useI18n()
   const { questions, answers, config } = session
   const isPractice = config.mode === 'practice'
@@ -73,6 +74,11 @@ export function ResultsScreen({ session, onRetry, onNewExam }: Props) {
               </svg>
               {t.results_retry}
             </button>
+            {wrongQuestions.length > 0 && (
+              <button className="btn btn--outline" onClick={() => onRetryWrong(wrongQuestions.map(q => q.id))}>
+                {t.results_retry_wrong} ({wrongQuestions.length})
+              </button>
+            )}
             <button className="btn btn--primary" onClick={onNewExam}>
               {t.results_new_exam}
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
