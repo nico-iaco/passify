@@ -85,6 +85,8 @@ function reducer(state: AppState, action: Action): AppState {
         answers: {},
         confirmed: {},
         startedAt,
+        questionShownAt: startedAt,
+        durations: {},
         expiresAt: action.config.timerMinutes ? startedAt + action.config.timerMinutes * 60_000 : null,
       }
       saveSession(session)
@@ -95,7 +97,7 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         loadedExam: action.session.exam,
-        session: action.session,
+        session: { ...action.session, questionShownAt: Date.now() },
         screen: 'quiz',
       }
 
@@ -123,9 +125,17 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'CONFIRM_ANSWER': {
       if (!state.session) return state
+      const prevDurations = state.session.durations ?? {}
+      const durations = action.questionId in prevDurations || state.session.confirmed[action.questionId]
+        ? prevDurations
+        : {
+            ...prevDurations,
+            [action.questionId]: Date.now() - (state.session.questionShownAt ?? Date.now()),
+          }
       const session: QuizSession = {
         ...state.session,
         confirmed: { ...state.session.confirmed, [action.questionId]: true },
+        durations,
       }
       saveSession(session)
       return { ...state, session }
@@ -135,7 +145,7 @@ function reducer(state: AppState, action: Action): AppState {
       if (!state.session) return state
       const next = state.session.currentIndex + action.delta
       if (next < 0 || next >= state.session.questions.length) return state
-      const session: QuizSession = { ...state.session, currentIndex: next }
+      const session: QuizSession = { ...state.session, currentIndex: next, questionShownAt: Date.now() }
       saveSession(session)
       return { ...state, session }
     }

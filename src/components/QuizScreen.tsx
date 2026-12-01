@@ -94,6 +94,7 @@ export function QuizScreen({
                 selected={selected}
                 confirmed={isConfirmed}
                 isPractice={isPractice}
+                durationMs={session.durations?.[question.id]}
                 onSelect={(key) => onSelectAnswer(question.id, key, question.isMulti)}
                 onConfirm={() => onConfirmAnswer(question.id)}
               />
