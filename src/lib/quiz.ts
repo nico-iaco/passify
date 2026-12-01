@@ -44,6 +44,11 @@ export function buildQuestions(
     qs = exam.questions.filter(
       q => config.selectedTopics.length === 0 || config.selectedTopics.includes(q.topic)
     )
+    if (config.questionRange) {
+      const start = Math.max(0, config.questionRange.from - 1)
+      const end = Math.min(qs.length, config.questionRange.to)
+      qs = qs.slice(start, end)
+    }
   }
 
   if (config.shuffleQuestions) qs = shuffleFn(qs)
@@ -75,6 +80,8 @@ export function createSessionFromQuestions(
     answers: {},
     confirmed: {},
     startedAt,
+    questionShownAt: startedAt,
+    durations: {},
     expiresAt: config.timerMinutes ? startedAt + config.timerMinutes * 60_000 : null,
   }
 }
@@ -95,6 +102,8 @@ export function createSession(
     answers: {},
     confirmed: {},
     startedAt,
+    questionShownAt: startedAt,
+    durations: {},
     expiresAt: config.timerMinutes ? startedAt + config.timerMinutes * 60_000 : null,
   }
 }

@@ -12,6 +12,13 @@
   flex-wrap: wrap;
 }
 
+.questionRef {
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
 .multiHint {
   display: inline-flex;
   align-items: center;
@@ -83,4 +90,17 @@
 .explanationLink {
   margin-left: auto;
   color: var(--text-muted) !important;
+}
+
+.copyBtn {
+  margin-left: auto;
+}
+
+.timeSpent {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.timeSpent strong {
+  font-family: var(--font-mono);
 }

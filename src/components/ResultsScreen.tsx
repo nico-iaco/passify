@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { useI18n } from '../i18n'
 import { compareWithPrevious } from '../lib/analytics'
+import { RichText } from './RichText'
 import { isCorrect } from '../lib/grade'
 import type {
+  NormalizedQuestion,
   QuestionSnapshot,
   QuizSession,
   SessionRecord,
@@ -17,6 +19,7 @@ interface Props {
   previousSession: SessionRecord | null
   snapshots: Record<number, QuestionSnapshot>
   onRetry: () => void
+  onRetryWrong: (questions: NormalizedQuestion[]) => void
   onOpenHistory: () => void
   onNewExam: () => void
 }
@@ -27,6 +30,7 @@ export function ResultsScreen({
   previousSession,
   snapshots,
   onRetry,
+  onRetryWrong,
   onOpenHistory,
   onNewExam,
 }: Props) {
@@ -96,6 +100,11 @@ export function ResultsScreen({
               </svg>
               {t.results_retry}
             </button>
+            {wrongQuestions.length > 0 && (
+              <button className="btn btn--outline" onClick={() => onRetryWrong(wrongQuestions)}>
+                {t.results_retry_wrong} ({wrongQuestions.length})
+              </button>
+            )}
             <button className="btn btn--ghost" onClick={onOpenHistory}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="20" x2="18" y2="10"/>
@@ -152,7 +161,7 @@ export function ResultsScreen({
                       </div>
                       <span className={styles.errorNum}>#{idx + 1}</span>
                     </div>
-                    <p className={styles.errorQuestion}>{q.question}</p>
+                    <p className={styles.errorQuestion}><RichText text={q.question} /></p>
 
                     {q.imageUrls.length > 0 && (
                       <div className={styles.errorImages}>
@@ -172,7 +181,7 @@ export function ResultsScreen({
                             userAnswer.map(key => (
                               <span key={key} className={styles.answerChip}>
                                 <span className={styles.answerKey}>{key}</span>
-                                {q.options[key]}
+                                <RichText text={q.options[key]} />
                               </span>
                             ))
                           )}
@@ -184,7 +193,7 @@ export function ResultsScreen({
                           {q.answers.map(key => (
                             <span key={key} className={styles.answerChip}>
                               <span className={styles.answerKey}>{key}</span>
-                              {q.options[key]}
+                              <RichText text={q.options[key]} />
                             </span>
                           ))}
                         </div>

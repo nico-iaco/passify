@@ -15,8 +15,10 @@ import {
 import {
   clearSession,
   loadAnalytics,
+  loadLastRange,
   loadSession,
   loadTheme,
+  saveLastRange,
   saveSession,
   saveTheme,
 } from './lib/storage'
@@ -66,6 +68,7 @@ type Action =
   | { type: 'NAVIGATE'; delta: 1 | -1 }
   | { type: 'GO_TO_RESULTS'; record: SessionRecord; previousSession: SessionRecord | null }
   | { type: 'RETRY' }
+  | { type: 'RETRY_WRONG'; questions: NormalizedQuestion[] }
   | { type: 'NEW_EXAM' }
   | { type: 'BACK_TO_UPLOAD' }
   | { type: 'OPEN_HISTORY'; examKey?: string | null }
@@ -125,7 +128,7 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         loadedExam: action.session.exam,
-        session: action.session,
+        session: { ...action.session, questionShownAt: Date.now() },
         screen: 'quiz',
         savedSession: null,
         completedRecord: null,
@@ -155,11 +158,19 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'CONFIRM_ANSWER': {
       if (!state.session) return state
+      const prevDurations = state.session.durations ?? {}
+      const durations = state.session.confirmed[action.questionId]
+        ? prevDurations
+        : {
+            ...prevDurations,
+            [action.questionId]: Date.now() - (state.session.questionShownAt ?? Date.now()),
+          }
       return {
         ...state,
         session: {
           ...state.session,
           confirmed: { ...state.session.confirmed, [action.questionId]: true },
+          durations,
         },
       }
     }
@@ -170,7 +181,7 @@ function reducer(state: AppState, action: Action): AppState {
       if (next < 0 || next >= state.session.questions.length) return state
       return {
         ...state,
-        session: { ...state.session, currentIndex: next },
+        session: { ...state.session, currentIndex: next, questionShownAt: Date.now() },
       }
     }
 
@@ -189,6 +200,23 @@ function reducer(state: AppState, action: Action): AppState {
       const session = config.source === 'all'
         ? createSession(exam, config)
         : createSessionFromQuestions(exam, config, questions)
+      return {
+        ...state,
+        session,
+        screen: 'quiz',
+        completedRecord: null,
+        previousSession: null,
+      }
+    }
+
+    case 'RETRY_WRONG': {
+      if (!state.session || action.questions.length === 0) return state
+      const { exam, config } = state.session
+      const session = createSessionFromQuestions(
+        exam,
+        { ...config, source: 'last_wrong', questionRange: null, selectedTopics: [] },
+        action.questions,
+      )
       return {
         ...state,
         session,
@@ -326,6 +354,7 @@ function AppContent() {
     const config: QuizConfig = {
       mode: 'practice',
       source,
+      questionRange: null,
       totalQuestions: targetQuestions.length,
       selectedTopics: [],
       shuffleQuestions: false,
@@ -416,7 +445,13 @@ function AppContent() {
         <SetupScreen
           exam={state.loadedExam}
           examHistory={activeExamHistory}
-          onStart={(config, targetIds) => dispatch({ type: 'START_QUIZ', config, targetIds })}
+          lastRange={loadLastRange(state.loadedExam.name)}
+          onStart={(config, targetIds) => {
+            if (config.questionRange) {
+              saveLastRange(state.loadedExam!.name, config.questionRange)
+            }
+            dispatch({ type: 'START_QUIZ', config, targetIds })
+          }}
           onBack={() => dispatch({ type: 'BACK_TO_UPLOAD' })}
           onOpenHistory={() => dispatch({ type: 'OPEN_HISTORY', examKey: getExamKey(state.loadedExam!.name) })}
         />
@@ -442,6 +477,7 @@ function AppContent() {
           previousSession={state.previousSession}
           snapshots={resultsExamSnapshots}
           onRetry={() => dispatch({ type: 'RETRY' })}
+          onRetryWrong={questions => dispatch({ type: 'RETRY_WRONG', questions })}
           onOpenHistory={() => dispatch({ type: 'OPEN_HISTORY', examKey: getExamKey(state.session!.exam.name) })}
           onNewExam={() => dispatch({ type: 'NEW_EXAM' })}
         />

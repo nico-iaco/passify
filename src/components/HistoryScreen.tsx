@@ -349,6 +349,9 @@ export function HistoryScreen({
                               <span className="badge badge--topic">
                                 {s.mode === 'practice' ? t.setup_mode_practice : t.setup_mode_exam}
                               </span>
+                              {s.source === 'last_wrong' && (
+                                <span className={styles.sourceTag}>{t.history_source_last_wrong}</span>
+                              )}
                               {s.source === 'most_wrong' && (
                                 <span className={styles.sourceTag}>{t.history_source_most_wrong}</span>
                               )}

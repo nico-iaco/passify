@@ -19,6 +19,18 @@ const SAMPLES = [
     count: 203,
     icon: '⚙️',
   },
+  {
+    file: `${BASE}samples/google-associateCloudEngineer.json`,
+    label: 'Associate Cloud Engineer',
+    count: 354,
+    icon: '🛠️',
+  },
+  {
+    file: `${BASE}samples/google-generativeAiLeader.json`,
+    label: 'Generative AI Leader',
+    count: 99,
+    icon: '🤖',
+  },
 ]
 
 interface Props {

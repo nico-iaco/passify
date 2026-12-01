@@ -46,13 +46,19 @@ export type Screen = 'upload' | 'setup' | 'quiz' | 'results' | 'history'
 
 export type QuizMode = 'practice' | 'exam'
 
-export type QuestionSource = 'all' | 'most_wrong'
+export type QuestionSource = 'all' | 'most_wrong' | 'last_wrong'
+
+export interface QuestionRange {
+  from: number                          // 1-based inclusive
+  to: number                            // 1-based inclusive
+}
 
 // ─── Quiz session ────────────────────────────────────────────────────────────
 
 export interface QuizConfig {
   mode: QuizMode
   source: QuestionSource
+  questionRange: QuestionRange | null   // only used when source === 'all'
   totalQuestions: number
   selectedTopics: number[]              // empty = all
   shuffleQuestions: boolean
@@ -69,6 +75,8 @@ export interface QuizSession {
   answers: Record<number, string[]>     // questionId → selected options
   confirmed: Record<number, boolean>    // practice mode: has been confirmed
   startedAt: number                     // epoch ms
+  questionShownAt?: number              // epoch ms when the current question was shown
+  durations?: Record<number, number>    // questionId → ms spent before confirming
   expiresAt: number | null              // epoch ms when the exam timer runs out; null = no timer
 }
 
