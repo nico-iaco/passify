@@ -491,6 +491,7 @@ function AppContent() {
           onStartWrongQuiz={handleStartWrongFromHistory}
           onDeleteSession={handleDeleteSession}
           onClearExamHistory={handleClearExamHistory}
+          onImportHistory={nextStore => setAnalytics(nextStore)}
         />
       )}
 

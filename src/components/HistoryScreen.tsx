@@ -1,7 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { compareWithPrevious, computeQuestionStats } from '../lib/analytics'
 import { formatChartDate, formatDuration, formatShortDate } from '../lib/format'
+import {
+  applyHistoryImport,
+  buildHistoryExportPayload,
+  downloadHistoryExport,
+  HistoryImportError,
+  parseHistoryImport,
+} from '../lib/historyTransfer'
+import type { ParsedHistoryImport } from '../lib/historyTransfer'
 import { snapshotToQuestion } from '../lib/quiz'
 import type {
   AnalyticsStore,
@@ -19,6 +27,7 @@ interface Props {
   onStartWrongQuiz: (examName: string, questionIds: number[], source: QuestionSource) => void
   onDeleteSession: (examKey: string, sessionId: string) => void
   onClearExamHistory: (examKey: string) => void
+  onImportHistory: (nextStore: AnalyticsStore) => void
 }
 
 type SessionExpandTab = 'errors' | 'common' | 'improved'
@@ -30,8 +39,10 @@ export function HistoryScreen({
   onStartWrongQuiz,
   onDeleteSession,
   onClearExamHistory,
+  onImportHistory,
 }: Props) {
   const { t, lang } = useI18n()
+  const importInputRef = useRef<HTMLInputElement>(null)
 
   const examsList = useMemo(
     () => Object.values(analytics).sort((a, b) => b.updatedAt - a.updatedAt),
@@ -43,6 +54,9 @@ export function HistoryScreen({
   const [expandedTab, setExpandedTab] = useState<SessionExpandTab>('errors')
   const [confirmClearKey, setConfirmClearKey] = useState<string | null>(null)
   const [showAllRecurring, setShowAllRecurring] = useState(false)
+  const [pendingImport, setPendingImport] = useState<ParsedHistoryImport | null>(null)
+  const [transferError, setTransferError] = useState<string | null>(null)
+  const [transferSuccess, setTransferSuccess] = useState<string | null>(null)
 
   const activeExam = useMemo(() => {
     if (examsList.length === 0) return null
@@ -93,26 +107,198 @@ export function HistoryScreen({
     }
   }
 
+  function handleExport() {
+    setTransferError(null)
+    setPendingImport(null)
+    const payload = buildHistoryExportPayload(analytics)
+    downloadHistoryExport(payload)
+    setTransferSuccess(t.history_export_success)
+  }
+
+  function executeImport(parsed: ParsedHistoryImport, mode: 'merge' | 'replace') {
+    const result = applyHistoryImport(parsed.payload, mode, analytics)
+    onImportHistory(result.store)
+    setPendingImport(null)
+    setTransferError(null)
+    setExpandedSessionId(null)
+
+    if (mode === 'replace') {
+      const addedWord = result.addedSessions === 1 ? t.history_import_added_one : t.history_import_added_many
+      setTransferSuccess(`${t.history_import_replaced_ok} ${result.addedSessions} ${addedWord}.`)
+      setSelectedKey(null)
+    } else {
+      const addedWord = result.addedSessions === 1 ? t.history_import_added_one : t.history_import_added_many
+      const skippedPart = result.skippedDuplicates > 0
+        ? ` (${result.skippedDuplicates} ${t.history_import_skipped})`
+        : ''
+      setTransferSuccess(`${t.history_import_merged_ok} ${result.addedSessions} ${addedWord}${skippedPart}.`)
+    }
+  }
+
+  async function handleImportFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setTransferError(null)
+    setTransferSuccess(null)
+    setPendingImport(null)
+
+    try {
+      const text = await file.text()
+      const parsed = parseHistoryImport(text)
+      if (examsList.length === 0) {
+        executeImport(parsed, 'merge')
+      } else {
+        setPendingImport(parsed)
+      }
+    } catch (err) {
+      if (err instanceof HistoryImportError) {
+        if (err.code === 'invalid_json') setTransferError(t.history_import_invalid_json)
+        else if (err.code === 'empty_history') setTransferError(t.history_import_empty_file)
+        else setTransferError(t.history_import_invalid_format)
+      } else {
+        setTransferError(t.history_import_invalid_format)
+      }
+    }
+  }
+
   return (
     <div className={styles.root}>
       <div className="container">
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          onChange={handleImportFileChange}
+        />
+
         {/* Header */}
         <div className={`${styles.topHeader} animate-fade-up`}>
-          <button className="btn btn--ghost btn--sm" onClick={onBack}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-            {t.history_back}
-          </button>
+          <div className={styles.topActionsBar}>
+            <button className="btn btn--ghost btn--sm" onClick={onBack}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              {t.history_back}
+            </button>
+
+            <div className={styles.transferActions}>
+              {examsList.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={handleExport}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  {t.history_export}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => importInputRef.current?.click()}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                {t.history_import}
+              </button>
+            </div>
+          </div>
+
           <h1 className={styles.pageTitle}>{t.history_title}</h1>
           <p className={styles.pageSubtitle}>{t.history_subtitle}</p>
         </div>
+
+        {/* Transfer feedback / import prompt */}
+        {transferError && (
+          <div className={`${styles.transferBanner} ${styles.transferBannerError} animate-fade-in`}>
+            <span>{transferError}</span>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => setTransferError(null)}
+              aria-label={t.settings_close}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {transferSuccess && (
+          <div className={`${styles.transferBanner} ${styles.transferBannerSuccess} animate-fade-in`}>
+            <span>{transferSuccess}</span>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => setTransferSuccess(null)}
+              aria-label={t.settings_close}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {pendingImport && (
+          <div className={`${styles.importConfirmCard} card animate-fade-up`}>
+            <p className={styles.importConfirmText}>
+              {t.history_import_found} <strong>{pendingImport.sessionCount}</strong>{' '}
+              {t.setup_history_sessions} {t.history_import_in_exams}{' '}
+              <strong>{pendingImport.examCount}</strong>{' '}
+              {pendingImport.examCount === 1 ? t.history_import_exam_word : t.history_import_exams_word}.{' '}
+              {t.history_import_choice}
+            </p>
+            <div className={styles.importConfirmActions}>
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={() => executeImport(pendingImport, 'merge')}
+              >
+                {t.history_import_merge}
+              </button>
+              <button
+                type="button"
+                className="btn btn--danger btn--sm"
+                onClick={() => executeImport(pendingImport, 'replace')}
+              >
+                {t.history_import_replace}
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setPendingImport(null)}
+              >
+                {t.quiz_cancel}
+              </button>
+            </div>
+          </div>
+        )}
 
         {examsList.length === 0 || !activeExam ? (
           <div className={`${styles.emptyCard} card animate-fade-up`}>
             <div className={styles.emptyIcon}>📊</div>
             <h2 className={styles.emptyTitle}>{t.history_empty_title}</h2>
             <p className={styles.emptyDesc}>{t.history_empty_desc}</p>
+            <button
+              type="button"
+              className={`btn btn--outline btn--sm ${styles.emptyImportBtn}`}
+              onClick={() => importInputRef.current?.click()}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              {t.history_import}
+            </button>
           </div>
         ) : (
           <div className={styles.content}>
