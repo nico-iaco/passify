@@ -63,6 +63,30 @@ export function loadLastRange(examName: string): QuestionRange | null {
   }
 }
 
+export function loadAllLastRanges(): Record<string, QuestionRange> {
+  try {
+    const raw = localStorage.getItem(KEYS.LAST_RANGE)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
+    return parsed as Record<string, QuestionRange>
+  } catch {
+    return {}
+  }
+}
+
+export function saveAllLastRanges(ranges: Record<string, QuestionRange>): void {
+  try {
+    if (Object.keys(ranges).length === 0) {
+      localStorage.removeItem(KEYS.LAST_RANGE)
+    } else {
+      localStorage.setItem(KEYS.LAST_RANGE, JSON.stringify(ranges))
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function clearSession(): void {
   localStorage.removeItem(KEYS.SESSION)
 }

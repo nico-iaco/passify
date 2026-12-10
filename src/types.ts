@@ -172,3 +172,11 @@ export interface QuestionAggregateStat {
   lastAttemptAt: number
   snapshot?: QuestionSnapshot
 }
+
+export interface HistoryExportPayload {
+  app: 'passify'
+  version: 1
+  exportedAt: number
+  analytics: AnalyticsStore
+  lastRanges?: Record<string, QuestionRange>
+}
