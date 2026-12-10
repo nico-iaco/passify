@@ -15,6 +15,7 @@ export const it = {
   upload_error: 'Errore nel file',
   upload_loading: 'Caricamento in corso…',
   upload_history_btn: 'Vedi storico e analitiche',
+  upload_history_import_btn: 'Importa storico (.json)',
   upload_history_sessions: 'sessioni salvate',
 
   // Setup screen
@@ -139,6 +140,24 @@ export const it = {
   history_clear_exam: 'Cancella storico esame',
   history_clear_confirm: 'Cancellare tutto lo storico per questo esame?',
   history_confirm_yes: 'Conferma',
+  history_export: 'Esporta storico',
+  history_import: 'Importa storico',
+  history_export_success: 'Backup dello storico scaricato.',
+  history_import_invalid_json: 'Il file selezionato non è un JSON valido.',
+  history_import_invalid_format: 'File non valido: seleziona un backup JSON esportato da Passify.',
+  history_import_empty_file: 'Il file selezionato non contiene sessioni da importare.',
+  history_import_found: 'Trovate',
+  history_import_in_exams: 'in',
+  history_import_exams_word: 'esami',
+  history_import_exam_word: 'esame',
+  history_import_choice: 'Vuoi unirle allo storico attuale o sostituirlo?',
+  history_import_merge: 'Unisci (consigliato)',
+  history_import_replace: 'Sostituisci tutto',
+  history_import_merged_ok: 'Importazione completata:',
+  history_import_added_one: 'sessione aggiunta',
+  history_import_added_many: 'sessioni aggiunte',
+  history_import_skipped: 'già presenti',
+  history_import_replaced_ok: 'Storico sostituito:',
 
   // AI explanation
   ai_explain_btn: 'Spiega con AI',

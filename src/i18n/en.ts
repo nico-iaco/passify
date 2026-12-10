@@ -17,6 +17,7 @@ export const en: Strings = {
   upload_error: 'File error',
   upload_loading: 'Loading…',
   upload_history_btn: 'View history & analytics',
+  upload_history_import_btn: 'Import history (.json)',
   upload_history_sessions: 'saved sessions',
 
   // Setup screen
@@ -141,6 +142,24 @@ export const en: Strings = {
   history_clear_exam: 'Clear exam history',
   history_clear_confirm: 'Clear all history for this exam?',
   history_confirm_yes: 'Confirm',
+  history_export: 'Export history',
+  history_import: 'Import history',
+  history_export_success: 'History backup downloaded.',
+  history_import_invalid_json: 'The selected file is not valid JSON.',
+  history_import_invalid_format: 'Invalid file: please select a JSON backup exported from Passify.',
+  history_import_empty_file: 'The selected file contains no sessions to import.',
+  history_import_found: 'Found',
+  history_import_in_exams: 'across',
+  history_import_exams_word: 'exams',
+  history_import_exam_word: 'exam',
+  history_import_choice: 'Merge into your current history or replace it?',
+  history_import_merge: 'Merge (recommended)',
+  history_import_replace: 'Replace all',
+  history_import_merged_ok: 'Import complete:',
+  history_import_added_one: 'session added',
+  history_import_added_many: 'sessions added',
+  history_import_skipped: 'already present',
+  history_import_replaced_ok: 'History replaced:',
 
   // AI explanation
   ai_explain_btn: 'Explain with AI',
