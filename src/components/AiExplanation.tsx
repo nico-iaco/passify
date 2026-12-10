@@ -41,12 +41,15 @@ export function AiExplanation({ question }: Props) {
       setExplanation(text)
       setState('done')
     } catch (err) {
+      console.error('AI explanation failed:', err)
       let msg = t.ai_error_generic
       if (err instanceof GeminiError) {
         if (err.code === 'auth') msg = t.ai_error_auth
         else if (err.code === 'model') msg = t.ai_error_model
         else if (err.code === 'rate_limit') msg = t.ai_error_rate
         else if (err.code === 'network') msg = t.ai_error_network
+        else if (err.code === 'server') msg = t.ai_error_server
+        else if (err.code === 'empty') msg = t.ai_error_empty
       }
       setErrorMsg(msg)
       setState('error')

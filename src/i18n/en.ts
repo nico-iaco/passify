@@ -149,6 +149,8 @@ export const en: Strings = {
   ai_error_model: 'Model unavailable. Change the model in Settings.',
   ai_error_rate: 'API quota exceeded. Try again in a few minutes.',
   ai_error_network: 'Network error. Check your connection.',
+  ai_error_server: 'The AI service is overloaded. Try again in a moment.',
+  ai_error_empty: 'The model returned no text. Try again.',
   ai_error_generic: 'Error generating explanation.',
   ai_no_key: 'Set your API key in Settings (⚙).',
 

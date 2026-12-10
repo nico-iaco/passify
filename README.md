@@ -87,7 +87,7 @@ L'app accetta qualsiasi file JSON che rispetti questa struttura:
 
 ## Stack tecnico
 
-- **React 19** + **TypeScript**
+- **React 19** + **TypeScript**n
 - **Vite** come bundler e dev server
 - **CSS Modules** con custom properties — nessuna libreria UI esterna
 - **marked** per il rendering delle spiegazioni AI in Markdown
