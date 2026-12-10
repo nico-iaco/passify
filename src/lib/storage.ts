@@ -9,6 +9,7 @@ const KEYS = {
   AI_MODEL: 'qf_ai_model',
   ANALYTICS: 'qf_analytics',
   LAST_RANGE: 'qf_last_range',
+  FLAGS: 'qf_flags',
 } as const
 
 // ─── Session ─────────────────────────────────────────────────────────────────
@@ -89,6 +90,41 @@ export function saveAllLastRanges(ranges: Record<string, QuestionRange>): void {
 
 export function clearSession(): void {
   localStorage.removeItem(KEYS.SESSION)
+}
+
+// ─── Flagged questions (per exam key) ────────────────────────────────────────
+
+export type FlagStore = Record<string, number[]>
+
+export function loadFlags(): FlagStore {
+  try {
+    const raw = localStorage.getItem(KEYS.FLAGS)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
+    const out: FlagStore = {}
+    for (const [key, ids] of Object.entries(parsed)) {
+      if (!Array.isArray(ids)) continue
+      const clean = ids.filter((id): id is number => typeof id === 'number' && Number.isFinite(id))
+      if (clean.length > 0) out[key] = clean
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+export function saveFlags(flags: FlagStore): void {
+  try {
+    const nonEmpty = Object.fromEntries(Object.entries(flags).filter(([, ids]) => ids.length > 0))
+    if (Object.keys(nonEmpty).length === 0) {
+      localStorage.removeItem(KEYS.FLAGS)
+    } else {
+      localStorage.setItem(KEYS.FLAGS, JSON.stringify(nonEmpty))
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 // ─── Analytics / History ─────────────────────────────────────────────────────

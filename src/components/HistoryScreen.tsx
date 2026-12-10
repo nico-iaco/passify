@@ -541,6 +541,12 @@ export function HistoryScreen({
                               {s.source === 'most_wrong' && (
                                 <span className={styles.sourceTag}>{t.history_source_most_wrong}</span>
                               )}
+                              {s.source === 'spaced' && (
+                                <span className={styles.sourceTag}>{t.history_source_spaced}</span>
+                              )}
+                              {s.source === 'flagged' && (
+                                <span className={styles.sourceTag}>{t.history_source_flagged}</span>
+                              )}
                             </div>
                             <span className={styles.sessionDate}>
                               {formatShortDate(s.finishedAt, lang)}

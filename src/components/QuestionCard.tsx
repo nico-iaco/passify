@@ -12,6 +12,8 @@ interface Props {
   confirmed: boolean
   isPractice: boolean
   durationMs?: number
+  isFlagged: boolean
+  onToggleFlag: () => void
   onSelect: (key: string) => void
   onConfirm: () => void
 }
@@ -23,7 +25,17 @@ function formatDuration(ms: number): string {
   return m > 0 ? `${m}m ${s}s` : `${s}s`
 }
 
-export function QuestionCard({ question, selected, confirmed, isPractice, durationMs, onSelect, onConfirm }: Props) {
+export function QuestionCard({
+  question,
+  selected,
+  confirmed,
+  isPractice,
+  durationMs,
+  isFlagged,
+  onToggleFlag,
+  onSelect,
+  onConfirm,
+}: Props) {
   const { t } = useI18n()
   const confirmRef = useRef<HTMLButtonElement>(null)
   const [copied, setCopied] = useState(false)
@@ -70,6 +82,18 @@ export function QuestionCard({ question, selected, confirmed, isPractice, durati
           Topic {question.topic}
         </span>
         <span className={styles.questionRef}>{questionRefLabel}</span>
+        <button
+          type="button"
+          className={`btn btn--ghost btn--sm ${styles.flagBtn} ${isFlagged ? styles.flagBtnActive : ''}`}
+          onClick={onToggleFlag}
+          aria-pressed={isFlagged}
+          title={t.quiz_flag_title}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill={isFlagged ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          {isFlagged ? t.quiz_unflag : t.quiz_flag}
+        </button>
         <button type="button" className={`btn btn--ghost btn--sm ${styles.copyBtn}`} onClick={handleCopy}>
           {copied ? t.quiz_copied : t.quiz_copy}
         </button>

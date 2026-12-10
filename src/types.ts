@@ -46,7 +46,7 @@ export type Screen = 'upload' | 'setup' | 'quiz' | 'results' | 'history'
 
 export type QuizMode = 'practice' | 'exam'
 
-export type QuestionSource = 'all' | 'most_wrong' | 'last_wrong'
+export type QuestionSource = 'all' | 'most_wrong' | 'last_wrong' | 'spaced' | 'flagged'
 
 export interface QuestionRange {
   from: number                          // 1-based inclusive
@@ -179,4 +179,5 @@ export interface HistoryExportPayload {
   exportedAt: number
   analytics: AnalyticsStore
   lastRanges?: Record<string, QuestionRange>
+  flags?: Record<string, number[]>      // examKey → flagged question IDs
 }

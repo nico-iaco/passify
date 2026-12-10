@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useI18n } from '../i18n'
 import { computeQuestionStats } from '../lib/analytics'
+import { getDueQuestionIds, summarizeMastery } from '../lib/spacedRepetition'
 import type { ExamHistoryData, NormalizedExam, QuestionRange, QuestionSource, QuizConfig, QuizMode } from '../types'
 import styles from './SetupScreen.module.css'
 
@@ -8,12 +9,13 @@ interface Props {
   exam: NormalizedExam
   examHistory: ExamHistoryData | null
   lastRange: QuestionRange | null
+  flaggedIds: number[]
   onStart: (config: QuizConfig, targetIds?: number[]) => void
   onBack: () => void
   onOpenHistory: () => void
 }
 
-export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onOpenHistory }: Props) {
+export function SetupScreen({ exam, examHistory, lastRange, flaggedIds, onStart, onBack, onOpenHistory }: Props) {
   const { t } = useI18n()
 
   const mostWrongIds = useMemo(() => {
@@ -23,6 +25,30 @@ export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onO
       .filter(s => idSet.has(s.questionId))
       .map(s => s.questionId)
   }, [examHistory, exam.questions])
+
+  const dueIds = useMemo(() => {
+    if (!examHistory) return []
+    return getDueQuestionIds(examHistory.sessions, exam.questions.map(q => q.id))
+  }, [examHistory, exam.questions])
+
+  const mastery = useMemo(() => {
+    if (!examHistory || examHistory.sessions.length === 0) return null
+    return summarizeMastery(examHistory.sessions, exam.questions.map(q => q.id))
+  }, [examHistory, exam.questions])
+
+  const validFlaggedIds = useMemo(() => {
+    const idSet = new Set(exam.questions.map(q => q.id))
+    // keep exam order so "flagged" sessions follow the source file order
+    const flagged = new Set(flaggedIds)
+    return exam.questions.filter(q => flagged.has(q.id) && idSet.has(q.id)).map(q => q.id)
+  }, [flaggedIds, exam.questions])
+
+  const sourceIds: Record<Exclude<QuestionSource, 'all' | 'last_wrong'>, number[]> = {
+    most_wrong: mostWrongIds,
+    spaced: dueIds,
+    flagged: validFlaggedIds,
+  }
+  const hasAlternativeSources = mostWrongIds.length > 0 || dueIds.length > 0 || validFlaggedIds.length > 0
 
   const historySummary = useMemo(() => {
     if (!examHistory || examHistory.sessions.length === 0) return null
@@ -46,8 +72,10 @@ export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onO
 
   const hasMultipleTopics = exam.topics.length > 1
 
-  const filteredCount = source === 'most_wrong'
-    ? mostWrongIds.length
+  const targetIds = source === 'all' || source === 'last_wrong' ? null : sourceIds[source]
+
+  const filteredCount = targetIds
+    ? targetIds.length
     : selectedTopics.length === 0
       ? exam.questions.length
       : exam.questions.filter(q => selectedTopics.includes(q.topic)).length
@@ -58,7 +86,9 @@ export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onO
     setSource(next)
     if (next !== 'all') setUseRange(false)
     setTotalQuestions(
-      next === 'most_wrong' ? mostWrongIds.length : Math.min(20, exam.questions.length)
+      next === 'all' || next === 'last_wrong'
+        ? Math.min(20, exam.questions.length)
+        : Math.min(next === 'spaced' ? 30 : Infinity, sourceIds[next].length)
     )
   }
 
@@ -124,7 +154,7 @@ export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onO
         shuffleOptions,
         timerMinutes: mode === 'exam' && timerEnabled ? timerMinutes : null,
       },
-      source === 'most_wrong' ? mostWrongIds : undefined,
+      targetIds ?? undefined,
     )
   }
 
@@ -210,8 +240,8 @@ export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onO
             </div>
           </section>
 
-          {/* Question source selector when historical missed questions exist */}
-          {mostWrongIds.length > 0 && (
+          {/* Question source selector: history-based sets and flagged questions */}
+          {hasAlternativeSources && (
             <section className={styles.section}>
               <label className={styles.sectionLabel}>{t.setup_source_label}</label>
               <div className={styles.topicGrid}>
@@ -221,13 +251,42 @@ export function SetupScreen({ exam, examHistory, lastRange, onStart, onBack, onO
                 >
                   {t.setup_source_all} ({exam.questions.length})
                 </button>
-                <button
-                  className={`${styles.topicBtn} ${source === 'most_wrong' ? styles.topicBtnActive : ''}`}
-                  onClick={() => handleSelectSource('most_wrong')}
-                >
-                  {t.setup_source_most_wrong} ({mostWrongIds.length})
-                </button>
+                {dueIds.length > 0 && (
+                  <button
+                    className={`${styles.topicBtn} ${source === 'spaced' ? styles.topicBtnActive : ''}`}
+                    onClick={() => handleSelectSource('spaced')}
+                  >
+                    {t.setup_source_spaced} ({dueIds.length})
+                  </button>
+                )}
+                {mostWrongIds.length > 0 && (
+                  <button
+                    className={`${styles.topicBtn} ${source === 'most_wrong' ? styles.topicBtnActive : ''}`}
+                    onClick={() => handleSelectSource('most_wrong')}
+                  >
+                    {t.setup_source_most_wrong} ({mostWrongIds.length})
+                  </button>
+                )}
+                {validFlaggedIds.length > 0 && (
+                  <button
+                    className={`${styles.topicBtn} ${source === 'flagged' ? styles.topicBtnActive : ''}`}
+                    onClick={() => handleSelectSource('flagged')}
+                  >
+                    ★ {t.setup_source_flagged} ({validFlaggedIds.length})
+                  </button>
+                )}
               </div>
+              {source === 'spaced' && (
+                <p className={styles.rangeHint}>{t.setup_spaced_hint}</p>
+              )}
+              {mastery && (
+                <div className={styles.masteryRow}>
+                  <span className={styles.masteryDue}><strong>{mastery.due}</strong> {t.setup_mastery_due}</span>
+                  <span className={styles.masteryLearning}><strong>{mastery.learning}</strong> {t.setup_mastery_learning}</span>
+                  <span className={styles.masteryMastered}><strong>{mastery.mastered}</strong> {t.setup_mastery_mastered}</span>
+                  <span className={styles.masteryUnseen}><strong>{mastery.unseen}</strong> {t.setup_mastery_unseen}</span>
+                </div>
+              )}
             </section>
           )}
 

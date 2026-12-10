@@ -92,8 +92,21 @@
   color: var(--text-muted) !important;
 }
 
-.copyBtn {
+.flagBtn {
   margin-left: auto;
+  color: var(--text-muted);
+}
+
+.flagBtnActive {
+  color: #d97706;
+}
+
+[data-theme="dark"] .flagBtnActive {
+  color: #fbbf24;
+}
+
+.copyBtn {
+  margin-left: 0;
 }
 
 .timeSpent {

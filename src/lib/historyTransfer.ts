@@ -9,9 +9,12 @@ import type {
 import {
   loadAllLastRanges,
   loadAnalytics,
+  loadFlags,
   saveAllLastRanges,
   saveAnalytics,
+  saveFlags,
 } from './storage'
+import type { FlagStore } from './storage'
 
 const MAX_SESSIONS_PER_EXAM = 100
 
@@ -27,6 +30,7 @@ export class HistoryImportError extends Error {
 export function buildHistoryExportPayload(
   analytics: AnalyticsStore = loadAnalytics(),
   lastRanges: Record<string, QuestionRange> = loadAllLastRanges(),
+  flags: FlagStore = loadFlags(),
 ): HistoryExportPayload {
   return {
     app: 'passify',
@@ -34,7 +38,21 @@ export function buildHistoryExportPayload(
     exportedAt: Date.now(),
     analytics,
     ...(Object.keys(lastRanges).length > 0 ? { lastRanges } : {}),
+    ...(Object.keys(flags).length > 0 ? { flags } : {}),
   }
+}
+
+function normalizeFlags(raw: unknown): FlagStore {
+  if (!isPlainObject(raw)) return {}
+  const out: FlagStore = {}
+  for (const [key, ids] of Object.entries(raw)) {
+    if (!Array.isArray(ids)) continue
+    const clean = Array.from(new Set(
+      ids.filter((id): id is number => typeof id === 'number' && Number.isFinite(id)),
+    ))
+    if (clean.length > 0) out[key.trim().toLowerCase()] = clean
+  }
+  return out
 }
 
 export function formatExportFilename(epochMs = Date.now()): string {
@@ -188,6 +206,7 @@ export function parseHistoryImport(rawText: string): ParsedHistoryImport {
 
   let analytics: AnalyticsStore
   let lastRanges: Record<string, QuestionRange> = {}
+  let flags: FlagStore = {}
 
   if ('analytics' in parsed) {
     if (parsed.app !== undefined && parsed.app !== 'passify') {
@@ -195,6 +214,7 @@ export function parseHistoryImport(rawText: string): ParsedHistoryImport {
     }
     analytics = normalizeAnalyticsStore(parsed.analytics)
     lastRanges = normalizeRanges(parsed.lastRanges)
+    flags = normalizeFlags(parsed.flags)
   } else {
     analytics = normalizeAnalyticsStore(parsed)
   }
@@ -212,6 +232,7 @@ export function parseHistoryImport(rawText: string): ParsedHistoryImport {
       exportedAt: typeof parsed.exportedAt === 'number' ? parsed.exportedAt : Date.now(),
       analytics,
       ...(Object.keys(lastRanges).length > 0 ? { lastRanges } : {}),
+      ...(Object.keys(flags).length > 0 ? { flags } : {}),
     },
     examCount: exams.length,
     sessionCount,
@@ -235,6 +256,7 @@ export function applyHistoryImport(
   mode: 'merge' | 'replace',
   currentStore: AnalyticsStore = loadAnalytics(),
   currentRanges: Record<string, QuestionRange> = loadAllLastRanges(),
+  currentFlags: FlagStore = loadFlags(),
 ): ImportHistoryResult {
   if (mode === 'replace') {
     const nextStore: AnalyticsStore = {}
@@ -252,6 +274,7 @@ export function applyHistoryImport(
     const nextRanges = { ...(imported.lastRanges ?? {}) }
     saveAnalytics(nextStore)
     saveAllLastRanges(nextRanges)
+    saveFlags({ ...(imported.flags ?? {}) })
     return {
       store: nextStore,
       ranges: nextRanges,
@@ -307,8 +330,14 @@ export function applyHistoryImport(
     ...currentRanges,
   }
 
+  const nextFlags: FlagStore = { ...currentFlags }
+  for (const [examKey, ids] of Object.entries(imported.flags ?? {})) {
+    nextFlags[examKey] = Array.from(new Set([...(nextFlags[examKey] ?? []), ...ids]))
+  }
+
   saveAnalytics(nextStore)
   saveAllLastRanges(nextRanges)
+  saveFlags(nextFlags)
 
   return {
     store: nextStore,

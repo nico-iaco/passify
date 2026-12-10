@@ -11,6 +11,10 @@ Un'app web per studiare e simulare esami a partire da file JSON di domande. Cari
 - **Modalità Esame** — simulazione reale: nessun feedback durante il quiz, punteggio e revisione degli errori alla fine
 - **Domande multi-risposta** — quando la risposta corretta ha più opzioni vengono mostrate come checkbox con hint sul numero da selezionare
 - **Configurazione flessibile** — scegli quante domande fare, filtra per topic e attiva il rimescolamento casuale di domande e opzioni
+- **Ripasso intelligente** — ripetizione spaziata (sistema Leitner) calcolata dallo storico: ogni domanda viene riproposta a intervalli crescenti (1, 3, 7, 14, 30 giorni) se risposta correttamente, e torna subito in coda se sbagliata. In configurazione compaiono le domande da ripassare oggi, le più deboli per prime
+- **Domande segnate** — segna con la stella le domande dubbie (tasto `F`) e rifai solo quelle; i segni sono inclusi nell'export/import dello storico
+- **Panoramica domande** — griglia con tutte le domande (risposte, senza risposta, segnate) per saltare a qualsiasi domanda; in modalità Esame la consegna passa dalla panoramica, come negli esami veri
+- **Scorciatoie da tastiera** — `A`–`E` o `1`–`5` seleziona, `Invio` conferma/avanti, `←`/`→` naviga, `F` segna, `G` apre la panoramica
 - **Revisione errori** — schermata finale con tutte le domande sbagliate, la tua risposta, la risposta corretta e il link alla discussione
 - **Spiegazioni AI** — bottone "Spiega con AI" disponibile dopo ogni risposta (modalità Pratica) e nella revisione errori; utilizza la tua chiave API personale di Google AI Studio, salvata solo in localStorage
 - **Salvataggio sessione** — il progresso viene salvato in localStorage; se esci e riapri l'app puoi riprendere da dove eri rimasto
@@ -111,3 +115,14 @@ L'app sarà disponibile su [http://localhost:5173](http://localhost:5173).
 npm run build    # build di produzione in dist/
 npm run preview  # anteprima della build di produzione
 ```
+
+### Test end-to-end
+
+Un test con Playwright avvia il server di sviluppo e prova nel browser i flussi principali: scorciatoie da tastiera, domande segnate, panoramica, consegna in modalità Esame e ripasso intelligente.
+
+```bash
+npx playwright install chromium  # solo la prima volta
+npm run test:e2e
+```
+
+In caso di errore viene salvato uno screenshot in `test-results/`.

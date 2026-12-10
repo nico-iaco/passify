@@ -36,10 +36,12 @@ export function buildQuestions(
   let qs: NormalizedQuestion[]
 
   if (config.source !== 'all' && targetIds && targetIds.length > 0) {
+    // targetIds are priority-ordered (e.g. weakest first): take the top N, then shuffle
     const byId = new Map(exam.questions.map(q => [q.id, q]))
     qs = targetIds
       .map(id => byId.get(id))
       .filter((q): q is NormalizedQuestion => q !== undefined)
+      .slice(0, config.totalQuestions)
   } else {
     qs = exam.questions.filter(
       q => config.selectedTopics.length === 0 || config.selectedTopics.includes(q.topic)

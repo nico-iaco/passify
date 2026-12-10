@@ -36,3 +36,6 @@ pnpm-debug.log*
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Playwright e2e artifacts
+test-results

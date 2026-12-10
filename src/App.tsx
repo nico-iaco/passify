@@ -15,14 +15,16 @@ import {
 import {
   clearSession,
   loadAnalytics,
+  loadFlags,
   loadLastRange,
   loadSession,
   loadTheme,
+  saveFlags,
   saveLastRange,
   saveSession,
   saveTheme,
 } from './lib/storage'
-import type { Theme } from './lib/storage'
+import type { FlagStore, Theme } from './lib/storage'
 import type {
   AnalyticsStore,
   NormalizedExam,
@@ -65,7 +67,7 @@ type Action =
   | { type: 'DISCARD_SESSION' }
   | { type: 'SELECT_ANSWER'; questionId: number; option: string; isMulti: boolean }
   | { type: 'CONFIRM_ANSWER'; questionId: number; elapsedMs: number }
-  | { type: 'NAVIGATE'; delta: 1 | -1; questionId: number; elapsedMs: number }
+  | { type: 'NAVIGATE'; index: number; questionId: number; elapsedMs: number }
   | { type: 'GO_TO_RESULTS'; finalizedSession: QuizSession; record: SessionRecord; previousSession: SessionRecord | null }
   | { type: 'RETRY' }
   | { type: 'RETRY_WRONG'; questions: NormalizedQuestion[] }
@@ -177,8 +179,8 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'NAVIGATE': {
       if (!state.session) return state
-      const next = state.session.currentIndex + action.delta
-      if (next < 0 || next >= state.session.questions.length) return state
+      const next = action.index
+      if (next === state.session.currentIndex || next < 0 || next >= state.session.questions.length) return state
       const prevDurations = state.session.durations ?? {}
       const shouldAccumulate = action.elapsedMs > 0 && !state.session.confirmed[action.questionId]
       const durations = shouldAccumulate
@@ -280,6 +282,7 @@ function AppContent() {
   const [theme, setThemeState] = useState<Theme>(loadTheme)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [analytics, setAnalytics] = useState<AnalyticsStore>(loadAnalytics)
+  const [flags, setFlags] = useState<FlagStore>(loadFlags)
 
   const [state, dispatch] = useReducer(reducer, null, (): AppState => ({
     screen: 'upload',
@@ -385,6 +388,30 @@ function AppContent() {
     dispatch({ type: 'START_DIRECT_SESSION', exam, session })
   }, [analytics, state.loadedExam])
 
+  const activeExamKey = state.session
+    ? getExamKey(state.session.exam.name)
+    : state.loadedExam
+      ? getExamKey(state.loadedExam.name)
+      : null
+
+  const activeFlaggedIds = useMemo(
+    () => new Set(activeExamKey ? flags[activeExamKey] ?? [] : []),
+    [flags, activeExamKey],
+  )
+
+  const handleToggleFlag = useCallback((questionId: number) => {
+    if (!activeExamKey) return
+    setFlags(prev => {
+      const current = prev[activeExamKey] ?? []
+      const nextIds = current.includes(questionId)
+        ? current.filter(id => id !== questionId)
+        : [...current, questionId]
+      const next = { ...prev, [activeExamKey]: nextIds }
+      saveFlags(next)
+      return next
+    })
+  }, [activeExamKey])
+
   const handleDeleteSession = useCallback((examKey: string, sessionId: string) => {
     setAnalytics(deleteSessionFromHistory(examKey, sessionId))
   }, [])
@@ -466,6 +493,7 @@ function AppContent() {
           exam={state.loadedExam}
           examHistory={activeExamHistory}
           lastRange={loadLastRange(state.loadedExam.name)}
+          flaggedIds={[...activeFlaggedIds]}
           onStart={(config, targetIds) => {
             if (config.questionRange) {
               saveLastRange(state.loadedExam!.name, config.questionRange)
@@ -486,9 +514,11 @@ function AppContent() {
           onConfirmAnswer={(qId, elapsedMs) =>
             dispatch({ type: 'CONFIRM_ANSWER', questionId: qId, elapsedMs })
           }
-          onNavigate={(delta, qId, elapsedMs) =>
-            dispatch({ type: 'NAVIGATE', delta, questionId: qId, elapsedMs })
+          onNavigate={(index, qId, elapsedMs) =>
+            dispatch({ type: 'NAVIGATE', index, questionId: qId, elapsedMs })
           }
+          flaggedIds={activeFlaggedIds}
+          onToggleFlag={handleToggleFlag}
           onFinish={handleFinishQuiz}
           onExit={() => dispatch({ type: 'BACK_TO_UPLOAD' })}
         />
@@ -515,7 +545,10 @@ function AppContent() {
           onStartWrongQuiz={handleStartWrongFromHistory}
           onDeleteSession={handleDeleteSession}
           onClearExamHistory={handleClearExamHistory}
-          onImportHistory={nextStore => setAnalytics(nextStore)}
+          onImportHistory={nextStore => {
+            setAnalytics(nextStore)
+            setFlags(loadFlags())
+          }}
         />
       )}
 
