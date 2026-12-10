@@ -1,6 +1,14 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { isCorrect } from '../lib/grade'
+import {
+  createForegroundTimer,
+  isPageForeground,
+  pauseForegroundTimer,
+  readForegroundElapsed,
+  syncForegroundTimer,
+} from '../lib/questionTimer'
+import type { ForegroundTimerState } from '../lib/questionTimer'
 import type { QuizSession } from '../types'
 import { ExamTimer } from './ExamTimer'
 import { ProgressBar } from './ProgressBar'
@@ -10,9 +18,9 @@ import styles from './QuizScreen.module.css'
 interface Props {
   session: QuizSession
   onSelectAnswer: (questionId: number, option: string, isMulti: boolean) => void
-  onConfirmAnswer: (questionId: number) => void
-  onNavigate: (delta: 1 | -1) => void
-  onFinish: () => void
+  onConfirmAnswer: (questionId: number, elapsedMs: number) => void
+  onNavigate: (delta: 1 | -1, questionId: number, elapsedMs: number) => void
+  onFinish: (questionId: number, elapsedMs: number) => void
   onExit: () => void
 }
 
@@ -43,6 +51,70 @@ export function QuizScreen({
 
   // Answered count for exam mode progress dot summary
   const answeredCount = Object.keys(answers).length
+
+  // Foreground-only per-question timer: pauses when tab is hidden or window loses focus
+  const timerRef = useRef<{ questionId: number; state: ForegroundTimerState }>({
+    questionId: question.id,
+    state: createForegroundTimer(false),
+  })
+
+  useEffect(() => {
+    if (isPractice && isConfirmed) {
+      timerRef.current = { questionId: question.id, state: createForegroundTimer(false) }
+      return
+    }
+
+    timerRef.current = {
+      questionId: question.id,
+      state: createForegroundTimer(isPageForeground()),
+    }
+
+    const sync = () => {
+      if (timerRef.current.questionId !== question.id) return
+      timerRef.current.state = syncForegroundTimer(timerRef.current.state, isPageForeground())
+    }
+
+    const pause = () => {
+      if (timerRef.current.questionId !== question.id) return
+      timerRef.current.state = pauseForegroundTimer(timerRef.current.state)
+    }
+
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('focus', sync)
+    window.addEventListener('blur', pause)
+    window.addEventListener('pageshow', sync)
+    window.addEventListener('pagehide', pause)
+
+    return () => {
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('blur', pause)
+      window.removeEventListener('pageshow', sync)
+      window.removeEventListener('pagehide', pause)
+    }
+  }, [question.id, isConfirmed, isPractice])
+
+  const consumeElapsedMs = useCallback((): number => {
+    if (timerRef.current.questionId !== question.id) return 0
+    const elapsed = readForegroundElapsed(timerRef.current.state)
+    timerRef.current.state = createForegroundTimer(false)
+    return elapsed
+  }, [question.id])
+
+  const handleConfirm = useCallback(() => {
+    const elapsed = consumeElapsedMs()
+    onConfirmAnswer(question.id, elapsed)
+  }, [consumeElapsedMs, onConfirmAnswer, question.id])
+
+  const handleNavigate = useCallback((delta: 1 | -1) => {
+    const elapsed = (isPractice && isConfirmed) ? 0 : consumeElapsedMs()
+    onNavigate(delta, question.id, elapsed)
+  }, [consumeElapsedMs, isConfirmed, isPractice, onNavigate, question.id])
+
+  const handleFinish = useCallback(() => {
+    const elapsed = (isPractice && isConfirmed) ? 0 : consumeElapsedMs()
+    onFinish(question.id, elapsed)
+  }, [consumeElapsedMs, isConfirmed, isPractice, onFinish, question.id])
 
   return (
     <div className={styles.root}>
@@ -96,14 +168,14 @@ export function QuizScreen({
                 isPractice={isPractice}
                 durationMs={session.durations?.[question.id]}
                 onSelect={(key) => onSelectAnswer(question.id, key, question.isMulti)}
-                onConfirm={() => onConfirmAnswer(question.id)}
+                onConfirm={handleConfirm}
               />
 
               {/* Navigation */}
               <div className={styles.nav}>
                 <button
                   className="btn btn--ghost"
-                  onClick={() => onNavigate(-1)}
+                  onClick={() => handleNavigate(-1)}
                   disabled={currentIndex === 0}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -134,7 +206,7 @@ export function QuizScreen({
                 </div>
 
                 {canFinish ? (
-                  <button className="btn btn--primary" onClick={onFinish}>
+                  <button className="btn btn--primary" onClick={handleFinish}>
                     {t.quiz_finish}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="9 18 15 12 9 6"/>
@@ -145,9 +217,9 @@ export function QuizScreen({
                     className="btn btn--primary"
                     onClick={() => {
                       if (isPractice && isLast && isConfirmed) {
-                        onFinish()
+                        handleFinish()
                       } else {
-                        onNavigate(1)
+                        handleNavigate(1)
                       }
                     }}
                     disabled={isPractice ? !canPracticeNext : isLast}
@@ -163,7 +235,7 @@ export function QuizScreen({
 
             {session.expiresAt && (
               <aside className={styles.sidebar}>
-                <ExamTimer expiresAt={session.expiresAt} onExpire={onFinish} />
+                <ExamTimer expiresAt={session.expiresAt} onExpire={handleFinish} />
               </aside>
             )}
           </div>

@@ -64,9 +64,9 @@ type Action =
   | { type: 'RESUME_SESSION'; session: QuizSession }
   | { type: 'DISCARD_SESSION' }
   | { type: 'SELECT_ANSWER'; questionId: number; option: string; isMulti: boolean }
-  | { type: 'CONFIRM_ANSWER'; questionId: number }
-  | { type: 'NAVIGATE'; delta: 1 | -1 }
-  | { type: 'GO_TO_RESULTS'; record: SessionRecord; previousSession: SessionRecord | null }
+  | { type: 'CONFIRM_ANSWER'; questionId: number; elapsedMs: number }
+  | { type: 'NAVIGATE'; delta: 1 | -1; questionId: number; elapsedMs: number }
+  | { type: 'GO_TO_RESULTS'; finalizedSession: QuizSession; record: SessionRecord; previousSession: SessionRecord | null }
   | { type: 'RETRY' }
   | { type: 'RETRY_WRONG'; questions: NormalizedQuestion[] }
   | { type: 'NEW_EXAM' }
@@ -163,7 +163,7 @@ function reducer(state: AppState, action: Action): AppState {
         ? prevDurations
         : {
             ...prevDurations,
-            [action.questionId]: Date.now() - (state.session.questionShownAt ?? Date.now()),
+            [action.questionId]: (prevDurations[action.questionId] ?? 0) + Math.max(0, action.elapsedMs),
           }
       return {
         ...state,
@@ -179,15 +179,24 @@ function reducer(state: AppState, action: Action): AppState {
       if (!state.session) return state
       const next = state.session.currentIndex + action.delta
       if (next < 0 || next >= state.session.questions.length) return state
+      const prevDurations = state.session.durations ?? {}
+      const shouldAccumulate = action.elapsedMs > 0 && !state.session.confirmed[action.questionId]
+      const durations = shouldAccumulate
+        ? {
+            ...prevDurations,
+            [action.questionId]: (prevDurations[action.questionId] ?? 0) + action.elapsedMs,
+          }
+        : prevDurations
       return {
         ...state,
-        session: { ...state.session, currentIndex: next, questionShownAt: Date.now() },
+        session: { ...state.session, currentIndex: next, durations },
       }
     }
 
     case 'GO_TO_RESULTS':
       return {
         ...state,
+        session: action.finalizedSession,
         screen: 'results',
         previousScreen: 'results',
         completedRecord: action.record,
@@ -312,12 +321,23 @@ function AppContent() {
     return analytics[getExamKey(state.session.exam.name)]?.snapshots ?? {}
   }, [analytics, state.session])
 
-  const handleFinishQuiz = useCallback(() => {
+  const handleFinishQuiz = useCallback((questionId: number, elapsedMs: number) => {
     if (!state.session) return
+    const prevDurations = state.session.durations ?? {}
+    const shouldAccumulate = elapsedMs > 0 && !state.session.confirmed[questionId]
+    const finalizedSession: QuizSession = shouldAccumulate
+      ? {
+          ...state.session,
+          durations: {
+            ...prevDurations,
+            [questionId]: (prevDurations[questionId] ?? 0) + elapsedMs,
+          },
+        }
+      : state.session
     clearSession()
-    const { store, record, previousSession } = recordCompletedSession(state.session)
+    const { store, record, previousSession } = recordCompletedSession(finalizedSession)
     setAnalytics(store)
-    dispatch({ type: 'GO_TO_RESULTS', record, previousSession })
+    dispatch({ type: 'GO_TO_RESULTS', finalizedSession, record, previousSession })
   }, [state.session])
 
   const handleStartWrongFromHistory = useCallback((
@@ -463,8 +483,12 @@ function AppContent() {
           onSelectAnswer={(qId, opt, isMulti) =>
             dispatch({ type: 'SELECT_ANSWER', questionId: qId, option: opt, isMulti })
           }
-          onConfirmAnswer={qId => dispatch({ type: 'CONFIRM_ANSWER', questionId: qId })}
-          onNavigate={delta => dispatch({ type: 'NAVIGATE', delta })}
+          onConfirmAnswer={(qId, elapsedMs) =>
+            dispatch({ type: 'CONFIRM_ANSWER', questionId: qId, elapsedMs })
+          }
+          onNavigate={(delta, qId, elapsedMs) =>
+            dispatch({ type: 'NAVIGATE', delta, questionId: qId, elapsedMs })
+          }
           onFinish={handleFinishQuiz}
           onExit={() => dispatch({ type: 'BACK_TO_UPLOAD' })}
         />
