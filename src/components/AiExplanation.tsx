@@ -27,6 +27,12 @@ export function AiExplanation({ question }: Props) {
       return
     }
 
+    if (!navigator.onLine) {
+      setErrorMsg(t.ai_error_offline)
+      setState('error')
+      return
+    }
+
     setState('loading')
     setExplanation('')
     setErrorMsg('')

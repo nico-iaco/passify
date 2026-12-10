@@ -165,6 +165,7 @@ export const it = {
   ai_error_auth: 'Chiave API non valida. Controlla le Impostazioni.',
   ai_error_model: 'Modello non disponibile. Cambia il modello nelle Impostazioni.',
   ai_error_rate: 'Quota API esaurita. Riprova tra qualche minuto.',
+  ai_error_offline: 'Sei offline. La spiegazione AI richiede una connessione a Internet.',
   ai_error_network: 'Errore di rete. Controlla la connessione.',
   ai_error_server: 'Il servizio AI è sovraccarico. Riprova tra poco.',
   ai_error_empty: 'Il modello non ha restituito testo. Riprova.',
