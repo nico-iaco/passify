@@ -17,6 +17,7 @@ Un'app web per studiare e simulare esami a partire da file JSON di domande. Cari
 - **Scorciatoie da tastiera** — `A`–`E` o `1`–`5` seleziona, `Invio` conferma/avanti, `←`/`→` naviga, `F` segna, `G` apre la panoramica
 - **Revisione errori** — schermata finale con tutte le domande sbagliate, la tua risposta, la risposta corretta e il link alla discussione
 - **Spiegazioni AI** — bottone "Spiega con AI" disponibile dopo ogni risposta (modalità Pratica) e nella revisione errori; utilizza la tua chiave API personale di Google AI Studio, salvata solo in localStorage
+- **Materiale di studio** — guide e riassunti in Markdown collegati all'esame, da leggere prima di iniziare; funziona con qualsiasi esame che dichiari il campo `studyMaterials`
 - **Salvataggio sessione** — il progresso viene salvato in localStorage; se esci e riapri l'app puoi riprendere da dove eri rimasto
 - **Tema chiaro / scuro** — rilevato automaticamente dalle preferenze di sistema, modificabile con il toggle in alto a destra
 - **Interfaccia IT / EN** — switcher di lingua nella topbar; la scelta viene ricordata
@@ -41,10 +42,12 @@ La chiave viene salvata esclusivamente nel `localStorage` del browser — non vi
 
 ## Esami inclusi
 
-| Esame | Domande |
-| --- | --- |
-| Professional Cloud Developer | 288 |
-| Professional Cloud DevOps Engineer | 203 |
+| Esame | Domande | Materiale di studio |
+| --- | --- | --- |
+| Professional Cloud Developer | 288 | — |
+| Professional Cloud DevOps Engineer | 203 | — |
+| Associate Cloud Engineer | 354 | Guida ai temi, cheat sheet |
+| Generative AI Leader | 99 | Guida ai temi, cheat sheet |
 
 ---
 
@@ -77,6 +80,7 @@ L'app accetta qualsiasi file JSON che rispetti questa struttura:
 | Campo | Tipo | Note |
 | --- | --- | --- |
 | `exam` | `string` | Nome visualizzato nell'app |
+| `studyMaterials` | `array` | Materiale di studio (opzionale, vedi sotto) |
 | `questions` | `array` | Array non vuoto di domande |
 | `id` | `number` | Identificativo univoco |
 | `topic` | `number` | Usato per il filtro per topic |
@@ -87,6 +91,30 @@ L'app accetta qualsiasi file JSON che rispetti questa struttura:
 | `url` | `string` | Link alla discussione (opzionale ma consigliato) |
 | `image_urls` | `string[]` | Lista di URL immagini da mostrare nella domanda (opzionale) |
 
+### Materiale di studio
+
+Ogni esame può includere uno o più documenti Markdown, che compaiono nella schermata di configurazione:
+
+```json
+{
+  "exam": "Nome dell'esame",
+  "studyMaterials": [
+    { "title": "Riassunto", "lang": "it", "content": "# Capitolo 1\n\nTesto in Markdown…" },
+    { "title": "Guida", "url": "https://esempio.com/guida.md" }
+  ],
+  "questions": []
+}
+```
+
+| Campo | Tipo | Note |
+| --- | --- | --- |
+| `title` | `string` | Nome mostrato sul pulsante |
+| `lang` | `string` | Codice lingua (opzionale); indicato sul pulsante se diverso dalla lingua dell'app |
+| `content` | `string` | Testo Markdown incluso nel file: funziona anche offline |
+| `url` | `string` | File Markdown da scaricare, usato se manca `content` |
+
+Con un file caricato a mano l'`url` deve essere assoluto e il server deve consentire richieste da altri siti (CORS). Per gli esami inclusi in `public/samples/` può essere relativo al file JSON, per esempio `../study/nome-esame/guida.md`. Le voci non valide vengono ignorate. L'HTML generato viene sempre sanificato.
+
 ---
 
 ## Stack tecnico
@@ -94,7 +122,7 @@ L'app accetta qualsiasi file JSON che rispetti questa struttura:
 - **React 19** + **TypeScript**n
 - **Vite** come bundler e dev server
 - **CSS Modules** con custom properties — nessuna libreria UI esterna
-- **marked** per il rendering delle spiegazioni AI in Markdown
+- **marked** per il rendering in Markdown di spiegazioni AI e materiale di studio, **DOMPurify** per sanificare quest'ultimo
 - Stato gestito con `useReducer` locale — nessun Redux o Zustand
 - i18n implementato con dizionari statici e un Context — nessuna dipendenza esterna
 - Persistenza tramite `localStorage` — nessun backend

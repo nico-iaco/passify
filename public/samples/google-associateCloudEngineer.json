@@ -1,5 +1,9 @@
 {
   "exam": "Associate Cloud Engineer",
+  "studyMaterials": [
+    { "title": "Guida ai temi", "lang": "it", "url": "../study/associate-cloud-engineer/topic-guide.md" },
+    { "title": "Cheat sheet", "lang": "it", "url": "../study/associate-cloud-engineer/cheat-sheet.md" }
+  ],
   "questions": [
     {
       "id": 1,

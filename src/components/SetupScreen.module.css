@@ -64,6 +64,15 @@
   color: var(--text-faint);
 }
 
+/* ─── Study materials ─────────────────────────────────────────────────────── */
+
+.study {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ─── Setup card ──────────────────────────────────────────────────────────── */
 
 .setupCard {

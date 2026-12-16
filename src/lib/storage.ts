@@ -16,7 +16,9 @@ const KEYS = {
 
 export function saveSession(session: QuizSession): void {
   try {
-    localStorage.setItem(KEYS.SESSION, JSON.stringify(session))
+    // Study materials are only used before a quiz starts: leave them out to save space.
+    const exam = { ...session.exam, studyMaterials: [] }
+    localStorage.setItem(KEYS.SESSION, JSON.stringify({ ...session, exam }))
   } catch {
     // storage full or unavailable — fail silently
   }
@@ -30,6 +32,7 @@ export function loadSession(): QuizSession | null {
     if (!parsed || !parsed.exam || !Array.isArray(parsed.questions)) return null
     return {
       ...parsed,
+      exam: { ...parsed.exam, studyMaterials: [] },
       id: parsed.id ?? `${parsed.startedAt ?? Date.now()}`,
       config: {
         ...parsed.config!,

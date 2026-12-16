@@ -60,6 +60,11 @@ export const it = {
   setup_history_last: 'Ultima',
   setup_history_open: 'Storico',
 
+  // Study materials
+  study_label: 'Materiale di studio',
+  study_loading: 'Caricamento…',
+  study_error: 'Impossibile caricare il materiale. Controlla la connessione e riprova.',
+
   // Quiz screen
   quiz_question: 'Domanda',
   quiz_of: 'di',

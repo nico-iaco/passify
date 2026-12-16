@@ -1,8 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useI18n } from '../i18n'
 import { computeQuestionStats } from '../lib/analytics'
 import { getDueQuestionIds, summarizeMastery } from '../lib/spacedRepetition'
-import type { ExamHistoryData, NormalizedExam, QuestionRange, QuestionSource, QuizConfig, QuizMode } from '../types'
+import type {
+  ExamHistoryData,
+  NormalizedExam,
+  QuestionRange,
+  QuestionSource,
+  QuizConfig,
+  QuizMode,
+  StudyMaterial,
+} from '../types'
+import { StudyMaterialModal } from './StudyMaterialModal'
 import styles from './SetupScreen.module.css'
 
 interface Props {
@@ -16,7 +25,7 @@ interface Props {
 }
 
 export function SetupScreen({ exam, examHistory, lastRange, flaggedIds, onStart, onBack, onOpenHistory }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
 
   const mostWrongIds = useMemo(() => {
     if (!examHistory) return []
@@ -69,6 +78,9 @@ export function SetupScreen({ exam, examHistory, lastRange, flaggedIds, onStart,
   const [shuffleOptions, setShuffleOptions] = useState(true)
   const [timerEnabled, setTimerEnabled] = useState(exam.examDuration !== null)
   const [timerMinutes, setTimerMinutes] = useState(exam.examDuration ?? 30)
+
+  const [openMaterial, setOpenMaterial] = useState<StudyMaterial | null>(null)
+  const closeMaterial = useCallback(() => setOpenMaterial(null), [])
 
   const hasMultipleTopics = exam.topics.length > 1
 
@@ -190,6 +202,20 @@ export function SetupScreen({ exam, examHistory, lastRange, flaggedIds, onStart,
                 </svg>
               </button>
             </div>
+          )}
+
+          {exam.studyMaterials.length > 0 && (
+            <section className={styles.study}>
+              <span className={styles.sectionLabel}>{t.study_label}</span>
+              <div className={styles.topicGrid}>
+                {exam.studyMaterials.map((material, i) => (
+                  <button key={i} className={styles.topicBtn} onClick={() => setOpenMaterial(material)}>
+                    {material.title}
+                    {material.lang && material.lang !== lang && ` (${material.lang.toUpperCase()})`}
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
         </div>
 
@@ -496,6 +522,8 @@ export function SetupScreen({ exam, examHistory, lastRange, flaggedIds, onStart,
           </button>
         </div>
       </div>
+
+      {openMaterial && <StudyMaterialModal material={openMaterial} onClose={closeMaterial} />}
     </div>
   )
 }
