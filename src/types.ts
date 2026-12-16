@@ -11,10 +11,18 @@ export interface RawQuestion {
   image_urls?: string[]
 }
 
+export interface RawStudyMaterial {
+  title: string
+  lang?: string                         // language code, e.g. "it"
+  content?: string                      // inline Markdown
+  url?: string                          // Markdown file, used when there is no inline content
+}
+
 export interface RawExam {
   exam: string
   questions: RawQuestion[]
   examDuration?: number                 // suggested exam-mode timer, in minutes
+  studyMaterials?: RawStudyMaterial[]
 }
 
 // ─── Normalized types (used throughout the app) ─────────────────────────────
@@ -33,11 +41,19 @@ export interface NormalizedQuestion {
   imageUrls: string[]
 }
 
+export interface StudyMaterial {
+  title: string
+  lang: string | null
+  content: string | null                // inline Markdown; null = download it from url
+  url: string | null                    // absolute URL
+}
+
 export interface NormalizedExam {
   name: string
   questions: NormalizedQuestion[]
   topics: number[]                      // sorted unique topic numbers
   examDuration: number | null           // suggested exam-mode timer, in minutes
+  studyMaterials: StudyMaterial[]
 }
 
 // ─── App screens state machine ───────────────────────────────────────────────

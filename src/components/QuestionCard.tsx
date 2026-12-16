@@ -7,6 +7,7 @@ import { RichText } from './RichText'
 import styles from './QuestionCard.module.css'
 
 interface Props {
+  examName: string
   question: NormalizedQuestion
   selected: string[]
   confirmed: boolean
@@ -26,6 +27,7 @@ function formatDuration(ms: number): string {
 }
 
 export function QuestionCard({
+  examName,
   question,
   selected,
   confirmed,
@@ -192,7 +194,7 @@ export function QuestionCard({
                 </svg>
                 {t.quiz_explanation}
               </a>
-              <AiExplanation question={question} />
+              <AiExplanation examName={examName} question={question} />
             </div>
           )}
         </div>

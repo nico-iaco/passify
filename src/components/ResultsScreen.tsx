@@ -215,7 +215,7 @@ export function ResultsScreen({
                         {t.results_explanation}
                       </a>
                     )}
-                    <AiExplanation question={q} />
+                    <AiExplanation examName={session.exam.name} question={q} />
                   </div>
                 )
               })}

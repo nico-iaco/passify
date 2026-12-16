@@ -134,5 +134,6 @@ export function buildExamFromSnapshots(examName: string, snapshots: QuestionSnap
     questions,
     topics,
     examDuration: null,
+    studyMaterials: [],
   }
 }

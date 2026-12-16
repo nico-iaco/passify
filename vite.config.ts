@@ -28,8 +28,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache the app shell, self-hosted fonts and the sample exams.
-        globPatterns: ['**/*.{js,css,html,svg,json,woff2}'],
+        // Precache the app shell, self-hosted fonts, the sample exams and their study materials.
+        globPatterns: ['**/*.{js,css,html,svg,json,md,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

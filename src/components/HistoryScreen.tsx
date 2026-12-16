@@ -448,7 +448,7 @@ export function HistoryScreen({
                                   {t.results_explanation} ↗
                                 </a>
                               )}
-                              {questionObj && <AiExplanation question={questionObj} />}
+                              {questionObj && <AiExplanation examName={activeExam.examName} question={questionObj} />}
                             </div>
                           </>
                         )}

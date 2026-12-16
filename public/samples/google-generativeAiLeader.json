@@ -1,5 +1,9 @@
 {
   "exam": "Generative AI Leader",
+  "studyMaterials": [
+    { "title": "Guida ai temi", "lang": "it", "url": "../study/generative-ai-leader/topic-guide.md" },
+    { "title": "Cheat sheet", "lang": "it", "url": "../study/generative-ai-leader/cheat-sheet.md" }
+  ],
   "questions": [
     {
       "id": 1,

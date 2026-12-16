@@ -1,4 +1,5 @@
 import type { NormalizedExam, NormalizedQuestion, RawQuestion } from '../types'
+import { parseStudyMaterials } from './studyMaterials'
 
 // ExamTopics now 404s on discussion URLs without the "-discussion" suffix (older exports lack it).
 export function normalizeDiscussionUrl(url: string): string {
@@ -24,7 +25,8 @@ function normalizeQuestion(q: RawQuestion, position: number): NormalizedQuestion
   }
 }
 
-export function parseExam(raw: unknown): NormalizedExam {
+/** `sourceUrl` is where the exam was downloaded from; null when it was uploaded. */
+export function parseExam(raw: unknown, sourceUrl: string | null = null): NormalizedExam {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new Error('Invalid format: root must be a JSON object.')
   }
@@ -66,6 +68,7 @@ export function parseExam(raw: unknown): NormalizedExam {
     questions,
     topics,
     examDuration,
+    studyMaterials: parseStudyMaterials(obj.studyMaterials, sourceUrl),
   }
 }
 
@@ -84,5 +87,5 @@ export async function parseExamFromUrl(url: string): Promise<NormalizedExam> {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Failed to load sample (${res.status})`)
   const parsed: unknown = await res.json()
-  return parseExam(parsed)
+  return parseExam(parsed, url)
 }

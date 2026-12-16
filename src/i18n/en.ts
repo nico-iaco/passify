@@ -62,6 +62,11 @@ export const en: Strings = {
   setup_history_last: 'Last',
   setup_history_open: 'History',
 
+  // Study materials
+  study_label: 'Study materials',
+  study_loading: 'Loading…',
+  study_error: 'Could not load this material. Check your connection and try again.',
+
   // Quiz screen
   quiz_question: 'Question',
   quiz_of: 'of',

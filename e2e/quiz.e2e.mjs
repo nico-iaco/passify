@@ -130,6 +130,95 @@ try {
   await page.locator('text=/^(Superato!|Non superato)$/').first().waitFor()
   check('Consegna → results', true)
 
+  // ─── 6. Study materials ─────────────────────────────────────────────────────
+  const studyLabel = page.getByText('Materiale di studio', { exact: true })
+  const uploadExam = async (name, studyMaterials) => {
+    await page.goto(URL_BASE)
+    const exam = {
+      exam: name,
+      studyMaterials,
+      questions: [{ id: 1, topic: 1, question: 'Q?', options: { A: 'a', B: 'b', C: 'c' }, answer: 'A', timestamp: '', url: '' }],
+    }
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'exam.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exam)),
+    })
+    await page.getByRole('button', { name: /^Inizia/ }).waitFor()
+  }
+
+  // every material declared by a bundled exam must load
+  await page.goto(URL_BASE)
+  const sampleCount = await page.locator('button[class*="sampleCard"]').count()
+  for (let i = 0; i < sampleCount; i++) {
+    await page.goto(URL_BASE)
+    const sample = page.waitForResponse(r => r.url().includes('/samples/'))
+    await page.locator('button[class*="sampleCard"]').nth(i).click()
+    const { exam, studyMaterials = [] } = await (await sample).json()
+    await page.getByRole('button', { name: /^Inizia/ }).waitFor()
+    check(`${exam}: study section only if declared`, await studyLabel.count() === (studyMaterials.length > 0 ? 1 : 0))
+    for (const { title } of studyMaterials) {
+      await page.getByRole('button', { name: title }).click()
+      const doc = page.getByRole('dialog', { name: title })
+      await doc.locator('h1, [role=alert]').first().waitFor()
+      check(`${exam}: "${title}" loads`, await doc.locator('[role=alert]').count() === 0)
+      await page.keyboard.press('Escape')
+      check(`${exam}: Escape closes "${title}"`, await doc.count() === 0)
+    }
+  }
+
+  // uploaded exam: inline content, hostile Markdown, invalid entries, missing file
+  await uploadExam('Storia romana', [
+    { title: 'Appunti', lang: 'en', content: '# Roma\n\n<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>\n\n[bad](javascript:window.__xss=1) [ok](https://example.com)' },
+    { title: 'Relativo', url: 'guida.md' },
+    { content: 'senza titolo' },
+    null,
+    { title: 'Mancante', url: `${URL_BASE}study/missing.md` },
+  ])
+  check('uploaded: invalid entries are skipped', await page.locator('section[class*="study"] button').count() === 2)
+  check('uploaded: other language is shown', await page.getByRole('button', { name: 'Appunti (EN)' }).count() === 1)
+  await page.getByRole('button', { name: /^Appunti/ }).click()
+  const notes = page.getByRole('dialog', { name: 'Appunti' })
+  await notes.locator('h1').waitFor()
+  await page.waitForTimeout(200)
+  check('uploaded: hostile Markdown does not run', await page.evaluate(() => window.__xss === undefined))
+  check('uploaded: unsafe markup is removed', await notes.locator('script, [onerror], a[href^="javascript"]').count() === 0)
+  check('uploaded: links open in a new tab', await notes.locator('a[href="https://example.com"][target=_blank][rel~=noopener]').count() === 1)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Mancante' }).click()
+  await page.getByRole('dialog', { name: 'Mancante' }).getByRole('alert').waitFor()
+  check('uploaded: missing file shows an error', true)
+  await page.keyboard.press('Escape')
+
+  await uploadExam('Senza materiale', 'not an array')
+  check('malformed studyMaterials does not block the exam', await studyLabel.count() === 0)
+
+  // ─── 7. AI explanation: the prompt is about the current exam ────────────────
+  const prompts = []
+  await page.route('https://generativelanguage.googleapis.com/**', route => {
+    prompts.push(route.request().postDataJSON().contents[0].parts[0].text)
+    return route.fulfill({ json: { candidates: [{ content: { parts: [{ text: 'Spiegazione di prova' }] } }] } })
+  })
+  await page.evaluate(() => localStorage.setItem('qf_api_key', 'test'))
+  const checkPrompt = async where => {
+    const before = prompts.length
+    await page.getByRole('button', { name: 'Spiega con AI' }).first().click()
+    await page.getByText('Spiegazione di prova').first().waitFor()
+    const prompt = prompts[before] ?? ''
+    check(`AI prompt names the exam (${where})`, prompt.includes('"Storia romana"') && !/google|cloud/i.test(prompt))
+  }
+  await uploadExam('Storia romana', [])
+  await page.getByRole('button', { name: /^Inizia/ }).click()
+  await page.getByText('b', { exact: true }).click() // wrong answer, so it is listed in results and history
+  await page.keyboard.press('Enter')
+  await checkPrompt('quiz')
+  await page.getByRole('button', { name: /^Termina/ }).click()
+  const overviewEnd = dialog.getByRole('button', { name: 'Termina' })
+  if (await overviewEnd.count() > 0) await overviewEnd.click()
+  await page.locator('text=/^(Superato!|Non superato)$/').first().waitFor()
+  await checkPrompt('results')
+  await page.getByRole('button', { name: 'Storico', exact: true }).click()
+  await page.getByText('Domande che sbagli più spesso').waitFor()
+  await checkPrompt('history')
+
   check('no console/page errors', errors.length === 0, errors.join(' | '))
 } catch (err) {
   crashed = true
