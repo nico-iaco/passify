@@ -9,12 +9,13 @@ import styles from './AiExplanation.module.css'
 marked.setOptions({ breaks: true })
 
 interface Props {
+  examName: string
   question: NormalizedQuestion
 }
 
 type State = 'idle' | 'loading' | 'done' | 'error' | 'no_key'
 
-export function AiExplanation({ question }: Props) {
+export function AiExplanation({ examName, question }: Props) {
   const { t, lang } = useI18n()
   const [state, setState] = useState<State>('idle')
   const [explanation, setExplanation] = useState('')
@@ -39,6 +40,7 @@ export function AiExplanation({ question }: Props) {
 
     try {
       const text = await explainQuestion({
+        examName,
         question,
         lang,
         apiKey,

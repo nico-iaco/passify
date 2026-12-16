@@ -24,13 +24,14 @@ export class GeminiError extends Error {
 // ─── API call ─────────────────────────────────────────────────────────────────
 
 interface ExplainParams {
+  examName: string
   question: NormalizedQuestion
   lang: Lang
   apiKey: string
   model: string
 }
 
-function buildPrompt(question: NormalizedQuestion, lang: Lang): string {
+function buildPrompt(examName: string, question: NormalizedQuestion, lang: Lang): string {
   const optionsText = question.optionKeys
     .map(k => `  ${k}) ${question.options[k]}`)
     .join('\n')
@@ -39,9 +40,9 @@ function buildPrompt(question: NormalizedQuestion, lang: Lang): string {
     .join(', ')
 
   if (lang === 'it') {
-    return `Sei un tutor esperto per esami di certificazione Google Cloud.
+    return `Sei un tutor esperto che prepara gli studenti all'esame "${examName}".
 Spiega in italiano, in modo chiaro e conciso (max 200 parole), perché la risposta corretta è quella indicata.
-Focalizzati sul "perché" tecnico, non limitarti a ripetere la domanda.
+Focalizzati sul "perché", non limitarti a ripetere la domanda.
 
 Domanda:
 ${question.question}
@@ -51,12 +52,12 @@ ${optionsText}
 
 Risposta corretta: ${correctText}
 
-Fornisci una spiegazione tecnica che aiuti lo studente a capire il concetto sottostante e a ricordarlo in futuro.`
+Fornisci una spiegazione che aiuti lo studente a capire il concetto sottostante e a ricordarlo in futuro.`
   }
 
-  return `You are an expert tutor for Google Cloud certification exams.
+  return `You are an expert tutor preparing students for the "${examName}" exam.
 Explain in English, clearly and concisely (max 200 words), why the correct answer is the one indicated.
-Focus on the technical "why", not just restating the question.
+Focus on the "why", not just restating the question.
 
 Question:
 ${question.question}
@@ -66,7 +67,7 @@ ${optionsText}
 
 Correct answer: ${correctText}
 
-Provide a technical explanation that helps the student understand the underlying concept and remember it in the future.`
+Provide an explanation that helps the student understand the underlying concept and remember it in the future.`
 }
 
 const MAX_ATTEMPTS = 3
@@ -140,6 +141,7 @@ async function requestOnce(
 const RETRYABLE: GeminiErrorCode[] = ['server', 'rate_limit', 'network', 'empty']
 
 export async function explainQuestion({
+  examName,
   question,
   lang,
   apiKey,
@@ -150,7 +152,7 @@ export async function explainQuestion({
   }
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
-  const prompt = buildPrompt(question, lang)
+  const prompt = buildPrompt(examName, question, lang)
 
   let lastError: unknown
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {

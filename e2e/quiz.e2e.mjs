@@ -191,6 +191,34 @@ try {
   await uploadExam('Senza materiale', 'not an array')
   check('malformed studyMaterials does not block the exam', await studyLabel.count() === 0)
 
+  // ─── 7. AI explanation: the prompt is about the current exam ────────────────
+  const prompts = []
+  await page.route('https://generativelanguage.googleapis.com/**', route => {
+    prompts.push(route.request().postDataJSON().contents[0].parts[0].text)
+    return route.fulfill({ json: { candidates: [{ content: { parts: [{ text: 'Spiegazione di prova' }] } }] } })
+  })
+  await page.evaluate(() => localStorage.setItem('qf_api_key', 'test'))
+  const checkPrompt = async where => {
+    const before = prompts.length
+    await page.getByRole('button', { name: 'Spiega con AI' }).first().click()
+    await page.getByText('Spiegazione di prova').first().waitFor()
+    const prompt = prompts[before] ?? ''
+    check(`AI prompt names the exam (${where})`, prompt.includes('"Storia romana"') && !/google|cloud/i.test(prompt))
+  }
+  await uploadExam('Storia romana', [])
+  await page.getByRole('button', { name: /^Inizia/ }).click()
+  await page.getByText('b', { exact: true }).click() // wrong answer, so it is listed in results and history
+  await page.keyboard.press('Enter')
+  await checkPrompt('quiz')
+  await page.getByRole('button', { name: /^Termina/ }).click()
+  const overviewEnd = dialog.getByRole('button', { name: 'Termina' })
+  if (await overviewEnd.count() > 0) await overviewEnd.click()
+  await page.locator('text=/^(Superato!|Non superato)$/').first().waitFor()
+  await checkPrompt('results')
+  await page.getByRole('button', { name: 'Storico', exact: true }).click()
+  await page.getByText('Domande che sbagli più spesso').waitFor()
+  await checkPrompt('history')
+
   check('no console/page errors', errors.length === 0, errors.join(' | '))
 } catch (err) {
   crashed = true

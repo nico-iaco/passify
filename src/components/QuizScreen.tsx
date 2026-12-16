@@ -285,6 +285,7 @@ export function QuizScreen({
 
               <QuestionCard
                 key={question.id}
+                examName={session.exam.name}
                 question={question}
                 selected={selected}
                 confirmed={isConfirmed}
